@@ -111,3 +111,22 @@ class EntryPointTests(unittest.TestCase):
                 self.assertEqual(teacher, "Иванов")
         finally:
             engine.dispose()
+
+    def test_custom_web_host(self) -> None:
+        """Проверяет запуск сервера с адресом для Docker."""
+        with (
+            patch("schedule_planner.initialize_database") as migrate,
+            patch("schedule_planner.uvicorn.run") as run,
+            patch("schedule_planner.build_role_cli") as build_cli,
+        ):
+            main(["--host", "0.0.0.0"])
+
+            migrate.assert_called_once_with()
+
+            run.assert_called_once_with(
+                "schedule_planner.api:app",
+                host="0.0.0.0",
+                port=8000,
+            )
+
+            build_cli.assert_not_called()

@@ -31,6 +31,12 @@ def main(argv: list[str] | None = None) -> None:
         help="Запустить консольный интерфейс вместо веб-интерфейса.",
     )
 
+    parser.add_argument(
+        "--host",
+        default="127.0.0.1",
+        help="Адрес, на котором запускается веб-сервер.",
+    )
+
     args = parser.parse_args(argv)
 
     initialize_database()
@@ -40,6 +46,6 @@ def main(argv: list[str] | None = None) -> None:
     else:
         uvicorn.run(
             "schedule_planner.api:app",
-            host="127.0.0.1",
+            host=args.host,
             port=8000,
         )
