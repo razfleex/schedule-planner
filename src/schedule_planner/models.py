@@ -100,6 +100,9 @@ class Lesson:
         """Проверяет основные данные занятия после создания объекта."""
         _validate_id(self.id)
 
+        if self.start_time.tzinfo is not None or self.end_time.tzinfo is not None:
+            raise ValueError("Время занятия должно быть указано без часового пояса.")
+
         if self.end_time <= self.start_time:
             raise ValueError(
                 "Время окончания занятия должно быть позже времени начала."

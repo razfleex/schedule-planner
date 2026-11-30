@@ -59,8 +59,12 @@ class LessonRequest(BaseModel):
     @model_validator(mode="after")
     def validate_time(self) -> Self:
         """Проверяет корректность времени занятия."""
+        if self.start_time.tzinfo is not None or self.end_time.tzinfo is not None:
+            raise ValueError("Время занятия должно быть указано без часового пояса.")
+
         if self.end_time <= self.start_time:
             raise ValueError(
                 "Время окончания занятия должно быть позже времени начала."
             )
+
         return self

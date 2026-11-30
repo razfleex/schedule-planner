@@ -228,3 +228,7 @@
         font-size: 14px;
     }
 }
+
+#schedule-results {
+    scroll-margin-top: 20px;
+}
