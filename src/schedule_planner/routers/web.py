@@ -1,10 +1,10 @@
 from pathlib import Path
 
-from fastapi import APIRouter, Request
+from fastapi import APIRouter, HTTPException, Request, status
 from fastapi.responses import HTMLResponse
 from fastapi.templating import Jinja2Templates
 
-from schedule_planner.dependencies import ScheduleServiceDep
+from schedule_planner.dependencies import CatalogServiceDep, ScheduleServiceDep
 from schedule_planner.models import Weekday
 
 router = APIRouter(
@@ -38,5 +38,62 @@ def schedule_page(
         name="schedule.html",
         context={
             "lessons": lessons,
+        },
+    )
+
+
+@router.get("/ui/catalogs", response_class=HTMLResponse)
+def catalog_page(
+    request: Request,
+    service: CatalogServiceDep,
+    catalog: str = "teachers",
+) -> HTMLResponse:
+    """Отображает выбранный справочник."""
+    catalogs = {
+        "teachers": (
+            "Преподаватели",
+            "full_name",
+            "ФИО преподавателя",
+            service.get_all_teachers,
+        ),
+        "groups": (
+            "Учебные группы",
+            "name",
+            "Наименование группы",
+            service.get_all_groups,
+        ),
+        "subjects": (
+            "Дисциплины",
+            "name",
+            "Наименование дисциплины",
+            service.get_all_subjects,
+        ),
+        "classrooms": (
+            "Аудитории",
+            "name",
+            "Обозначение аудитории",
+            service.get_all_classrooms,
+        ),
+    }
+
+    if catalog not in catalogs:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Справочник не найден.",
+        )
+
+    title, field, field_label, get_items = catalogs[catalog]
+    items = sorted(get_items(), key=lambda item: item.id)
+
+    return templates.TemplateResponse(
+        request=request,
+        name="catalogs.html",
+        context={
+            "catalog": catalog,
+            "catalogs": {key: value[0] for key, value in catalogs.items()},
+            "catalog_title": title,
+            "field": field,
+            "field_label": field_label,
+            "items": items,
         },
     )

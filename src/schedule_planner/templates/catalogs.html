@@ -1,0 +1,124 @@
+
+{% extends "base.html" %}
+
+{% block title %}Справочники — Schedule Planner{% endblock %}
+
+{% block content %}
+<section class="page-heading">
+    <h1>Справочники</h1>
+    <p>Управление преподавателями, группами, дисциплинами и аудиториями.</p>
+</section>
+
+<nav class="tabs" aria-label="Справочники">
+    {% for key, title in catalogs.items() %}
+        <a href="/ui/catalogs?catalog={{ key }}"
+           class="tab {% if key == catalog %}active{% endif %}"
+           {% if key == catalog %}aria-current="page"{% endif %}>
+            {{ title }}
+        </a>
+    {% endfor %}
+</nav>
+
+<section class="panel"
+         id="catalog-panel"
+         data-endpoint="/{{ catalog }}"
+         data-field="{{ field }}">
+
+    <div class="panel-heading">
+        <h2>{{ catalog_title }}</h2>
+        <span class="muted">Всего записей: {{ items | length }}</span>
+    </div>
+
+    <form id="catalog-form" class="data-form">
+        <h3 id="form-title">Добавление записи</h3>
+
+        <div class="form-grid">
+            <div class="form-field">
+                <label for="catalog-id">Идентификатор</label>
+                <input type="number"
+                       id="catalog-id"
+                       min="1"
+                       max="9007199254740991"
+                       step="1"
+                       required>
+            </div>
+
+            <div class="form-field">
+                <label for="catalog-value">{{ field_label }}</label>
+                <input type="text"
+                       id="catalog-value"
+                       required>
+            </div>
+        </div>
+
+        <div class="form-actions">
+            <button type="submit"
+                    id="submit-button"
+                    class="button button-primary">
+                Добавить
+            </button>
+
+            <button type="button"
+                    id="cancel-button"
+                    class="button button-secondary"
+                    hidden>
+                Отмена
+            </button>
+        </div>
+
+        <div id="form-error"
+             class="alert alert-error"
+             role="alert"
+             hidden></div>
+    </form>
+
+    {% if items %}
+        <div class="table-wrapper">
+            <table>
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>{{ field_label }}</th>
+                        <th>Действия</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    {% for item in items %}
+                        <tr data-id="{{ item.id }}"
+                            data-value="{{ item[field] }}">
+                            <td>{{ item.id }}</td>
+                            <td>{{ item[field] }}</td>
+                            <td>
+                                <div class="table-actions">
+                                    <button type="button"
+                                            class="button button-secondary button-small"
+                                            data-action="edit">
+                                        Изменить
+                                    </button>
+
+                                    <button type="button"
+                                            class="button button-danger button-small"
+                                            data-action="delete">
+                                        Удалить
+                                    </button>
+                                </div>
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% else %}
+        <div class="empty-state">
+            <h3>Справочник пока пуст</h3>
+            <p>Добавьте первую запись с помощью формы выше.</p>
+        </div>
+    {% endif %}
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', path='api.js') }}"></script>
+<script src="{{ url_for('static', path='catalogs.js') }}"></script>
+{% endblock %}
