@@ -23,11 +23,15 @@ class SqlAlchemyLessonRepository:
     @staticmethod
     def _query():
         """Создаёт запрос с загрузкой связанных справочников."""
-        return select(LessonORM).options(
-            joinedload(LessonORM.teacher),
-            joinedload(LessonORM.group),
-            joinedload(LessonORM.subject),
-            joinedload(LessonORM.classroom),
+        return (
+            select(LessonORM)
+            .options(
+                joinedload(LessonORM.teacher),
+                joinedload(LessonORM.group),
+                joinedload(LessonORM.subject),
+                joinedload(LessonORM.classroom),
+            )
+            .execution_options(populate_existing=True)
         )
 
     def add(self, lesson: Lesson) -> None:
@@ -38,7 +42,6 @@ class SqlAlchemyLessonRepository:
             try:
                 self._sessions.save(session)
             except IntegrityError as error:
-                session.rollback()
                 raise ValueError(
                     f"Не удалось добавить занятие {lesson.id}: "
                     "нарушено ограничение базы данных."
@@ -84,7 +87,6 @@ class SqlAlchemyLessonRepository:
             try:
                 self._sessions.save(session)
             except IntegrityError as error:
-                session.rollback()
                 raise ValueError(
                     f"Не удалось обновить занятие {lesson.id}: "
                     "нарушено ограничение базы данных."
@@ -103,7 +105,6 @@ class SqlAlchemyLessonRepository:
             try:
                 self._sessions.save(session)
             except IntegrityError as error:
-                session.rollback()
                 raise ValueError(
                     f"Не удалось удалить занятие {lesson_id}: "
                     "нарушено ограничение базы данных."

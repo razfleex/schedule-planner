@@ -175,7 +175,9 @@ filterForm.addEventListener("submit", (event) => {
 
     const query = params.toString();
 
-    window.location.assign(query ? `/?${query}` : "/");
+    window.location.assign(
+    query ? `/?${query}#schedule-results` : "/#schedule-results"
+);
 });
 
 
