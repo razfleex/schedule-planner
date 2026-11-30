@@ -47,35 +47,41 @@ class ScheduleService:
         self._repository.update(lesson)
 
     def delete_lesson(self, lesson_id: int) -> None:
-        """Удаляет занятие."""
+        """Удаляет учебное занятие."""
         self._repository.delete(lesson_id)
+
+    def filter_lessons(
+        self,
+        *,
+        teacher_id: int | None = None,
+        group_id: int | None = None,
+        classroom_id: int | None = None,
+        day_of_week: Weekday | None = None,
+    ) -> list[Lesson]:
+        """Возвращает занятия, соответствующие всем указанным фильтрам."""
+        lessons = self.get_all_lessons()
+
+        return [
+            lesson
+            for lesson in lessons
+            if (teacher_id is None or lesson.teacher.id == teacher_id)
+            and (group_id is None or lesson.group.id == group_id)
+            and (classroom_id is None or lesson.classroom.id == classroom_id)
+            and (day_of_week is None or lesson.day_of_week == day_of_week)
+        ]
 
     def get_lessons_by_teacher(self, teacher_id: int) -> list[Lesson]:
         """Возвращает занятия выбранного преподавателя."""
-        return [
-            lesson
-            for lesson in self._repository.get_all()
-            if lesson.teacher.id == teacher_id
-        ]
+        return self.filter_lessons(teacher_id=teacher_id)
 
     def get_lessons_by_group(self, group_id: int) -> list[Lesson]:
         """Возвращает занятия выбранной учебной группы."""
-        return [
-            lesson
-            for lesson in self._repository.get_all()
-            if lesson.group.id == group_id
-        ]
+        return self.filter_lessons(group_id=group_id)
 
     def get_lessons_by_classroom(self, classroom_id: int) -> list[Lesson]:
         """Возвращает занятия выбранной аудитории."""
-        return [
-            lesson
-            for lesson in self._repository.get_all()
-            if lesson.classroom.id == classroom_id
-        ]
+        return self.filter_lessons(classroom_id=classroom_id)
 
     def get_lessons_by_day(self, day: Weekday) -> list[Lesson]:
         """Возвращает занятия выбранного дня недели."""
-        return [
-            lesson for lesson in self._repository.get_all() if lesson.day_of_week == day
-        ]
+        return self.filter_lessons(day_of_week=day)

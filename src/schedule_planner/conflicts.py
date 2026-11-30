@@ -33,7 +33,7 @@ def _lessons_overlap(first: Lesson, second: Lesson) -> bool:
 
 
 class ConflictHandler(ABC):
-    """Базовый обработчик цепочки проверок конфликтов."""
+    """Базовый обработчик цепочки с шаблонным методом проверки."""
 
     def __init__(self) -> None:
         """Создаёт обработчик без следующего элемента цепочки."""
@@ -50,11 +50,23 @@ class ConflictHandler(ABC):
         existing_lessons: Iterable[Lesson],
         exclude_lesson_id: int | None = None,
     ) -> None:
-        """Передаёт проверку следующему обработчику."""
+        """Шаблонный метод проверки конфликта и продолжения цепочки."""
+        lessons = tuple(existing_lessons)
+
+        for existing in lessons:
+            if existing.id == exclude_lesson_id:
+                continue
+
+            if not _lessons_overlap(lesson, existing):
+                continue
+
+            if self._matches(lesson, existing):
+                raise ScheduleConflictError(self._message(existing))
+
         if self._next_handler is not None:
             self._next_handler.check(
                 lesson,
-                existing_lessons,
+                lessons,
                 exclude_lesson_id,
             )
 
@@ -66,37 +78,9 @@ class ConflictHandler(ABC):
     def _message(self, existing: Lesson) -> str:
         """Возвращает описание обнаруженного конфликта."""
 
-    def _check_current_rule(
-        self,
-        lesson: Lesson,
-        existing_lessons: Iterable[Lesson],
-        exclude_lesson_id: int | None,
-    ) -> None:
-        """Проверяет занятие по правилу текущего обработчика."""
-        for existing in existing_lessons:
-            if existing.id == exclude_lesson_id:
-                continue
-
-            if not _lessons_overlap(lesson, existing):
-                continue
-
-            if self._matches(lesson, existing):
-                raise ScheduleConflictError(self._message(existing))
-
 
 class TeacherConflictHandler(ConflictHandler):
     """Проверяет занятость преподавателя."""
-
-    def check(
-        self,
-        lesson: Lesson,
-        existing_lessons: Iterable[Lesson],
-        exclude_lesson_id: int | None = None,
-    ) -> None:
-        """Проверяет конфликт преподавателя и продолжает цепочку."""
-        lessons = tuple(existing_lessons)
-        self._check_current_rule(lesson, lessons, exclude_lesson_id)
-        super().check(lesson, lessons, exclude_lesson_id)
 
     def _matches(self, lesson: Lesson, existing: Lesson) -> bool:
         """Сравнивает преподавателей двух занятий."""
@@ -113,17 +97,6 @@ class TeacherConflictHandler(ConflictHandler):
 class GroupConflictHandler(ConflictHandler):
     """Проверяет занятость учебной группы."""
 
-    def check(
-        self,
-        lesson: Lesson,
-        existing_lessons: Iterable[Lesson],
-        exclude_lesson_id: int | None = None,
-    ) -> None:
-        """Проверяет конфликт группы и продолжает цепочку."""
-        lessons = tuple(existing_lessons)
-        self._check_current_rule(lesson, lessons, exclude_lesson_id)
-        super().check(lesson, lessons, exclude_lesson_id)
-
     def _matches(self, lesson: Lesson, existing: Lesson) -> bool:
         """Сравнивает группы двух занятий."""
         return lesson.group.id == existing.group.id
@@ -135,17 +108,6 @@ class GroupConflictHandler(ConflictHandler):
 
 class ClassroomConflictHandler(ConflictHandler):
     """Проверяет занятость аудитории."""
-
-    def check(
-        self,
-        lesson: Lesson,
-        existing_lessons: Iterable[Lesson],
-        exclude_lesson_id: int | None = None,
-    ) -> None:
-        """Проверяет конфликт аудитории и продолжает цепочку."""
-        lessons = tuple(existing_lessons)
-        self._check_current_rule(lesson, lessons, exclude_lesson_id)
-        super().check(lesson, lessons, exclude_lesson_id)
 
     def _matches(self, lesson: Lesson, existing: Lesson) -> bool:
         """Сравнивает аудитории двух занятий."""
