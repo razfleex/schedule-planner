@@ -1,9 +1,18 @@
 from pathlib import Path
 
 from fastapi import FastAPI
+from fastapi.exceptions import RequestValidationError
 from fastapi.staticfiles import StaticFiles
+from sqlalchemy.exc import IntegrityError, OperationalError
+from starlette.exceptions import HTTPException
 
 from schedule_planner.dtos.responses import HealthResponse
+from schedule_planner.error_handlers import (
+    handle_http_exception,
+    handle_integrity_exception,
+    handle_operational_exception,
+    handle_validation_exception,
+)
 from schedule_planner.routers.classrooms import router as classrooms_router
 from schedule_planner.routers.groups import router as groups_router
 from schedule_planner.routers.lessons import router as lessons_router
@@ -16,6 +25,26 @@ app = FastAPI(
     title="Schedule Planner",
     description="API для планирования учебных занятий и расписаний",
     version="0.1.0",
+)
+
+app.add_exception_handler(
+    HTTPException,
+    handle_http_exception,
+)
+
+app.add_exception_handler(
+    RequestValidationError,
+    handle_validation_exception,
+)
+
+app.add_exception_handler(
+    IntegrityError,
+    handle_integrity_exception,
+)
+
+app.add_exception_handler(
+    OperationalError,
+    handle_operational_exception,
 )
 
 app.mount(
@@ -40,7 +69,7 @@ app.include_router(web_router)
     response_model=HealthResponse,
     summary="Проверить доступность приложения",
     description="Возвращает текущий статус доступности REST API.",
-    responses=api_responses(200),
+    responses=api_responses(200, database=False),
 )
 def health_check() -> HealthResponse:
     """Проверяет доступность API."""
