@@ -75,19 +75,12 @@ def get_lessons(
     day_of_week: Weekday | None = None,
 ) -> list[LessonResponse]:
     """Возвращает занятия с учётом заданных фильтров."""
-    lessons = service.get_all_lessons()
-
-    if teacher_id is not None:
-        lessons = [lesson for lesson in lessons if lesson.teacher.id == teacher_id]
-
-    if group_id is not None:
-        lessons = [lesson for lesson in lessons if lesson.group.id == group_id]
-
-    if classroom_id is not None:
-        lessons = [lesson for lesson in lessons if lesson.classroom.id == classroom_id]
-
-    if day_of_week is not None:
-        lessons = [lesson for lesson in lessons if lesson.day_of_week == day_of_week]
+    lessons = service.filter_lessons(
+        teacher_id=teacher_id,
+        group_id=group_id,
+        classroom_id=classroom_id,
+        day_of_week=day_of_week,
+    )
 
     return [LessonResponse.model_validate(lesson) for lesson in lessons]
 
