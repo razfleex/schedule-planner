@@ -101,10 +101,14 @@ class ApplicationTests(unittest.TestCase):
         self.assertIn("Преподаватель 1 удалён.", text)
 
     def test_package_entry_point_runs_menu(self) -> None:
-        """Проверяет запуск приложения с постоянным хранением."""
-        with patch("schedule_planner.build_role_cli") as factory:
-            main()
+        """Проверяет запуск консольного режима с постоянным хранением."""
+        with (
+            patch("schedule_planner.initialize_database") as migrate,
+            patch("schedule_planner.build_role_cli") as factory,
+        ):
+            main(["--cli"])
 
+        migrate.assert_called_once_with()
         factory.assert_called_once_with(
             session_factory=SessionLocal,
         )
