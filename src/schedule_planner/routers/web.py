@@ -1,6 +1,7 @@
 from pathlib import Path
+from typing import Annotated
 
-from fastapi import APIRouter, HTTPException, Request, status
+from fastapi import APIRouter, HTTPException, Query, Request, status
 from fastapi.responses import HTMLResponse
 from fastapi.templating import Jinja2Templates
 
@@ -15,17 +16,29 @@ templates = Jinja2Templates(
     directory=Path(__file__).resolve().parents[1] / "templates",
 )
 
+FilterId = Annotated[int | None, Query(gt=0)]
+
 
 @router.get("/", response_class=HTMLResponse)
 def schedule_page(
     request: Request,
     service: ScheduleServiceDep,
+    catalog: CatalogServiceDep,
+    teacher_id: FilterId = None,
+    group_id: FilterId = None,
+    classroom_id: FilterId = None,
+    day_of_week: Weekday | None = None,
 ) -> HTMLResponse:
-    """Отображает страницу учебного расписания."""
+    """Отображает учебное расписание с учётом фильтров."""
     day_order = {day: index for index, day in enumerate(Weekday)}
 
     lessons = sorted(
-        service.get_all_lessons(),
+        service.filter_lessons(
+            teacher_id=teacher_id,
+            group_id=group_id,
+            classroom_id=classroom_id,
+            day_of_week=day_of_week,
+        ),
         key=lambda lesson: (
             day_order[lesson.day_of_week],
             lesson.start_time,
@@ -33,11 +46,43 @@ def schedule_page(
         ),
     )
 
+    teachers = sorted(
+        catalog.get_all_teachers(),
+        key=lambda item: item.full_name,
+    )
+    groups = sorted(
+        catalog.get_all_groups(),
+        key=lambda item: item.name,
+    )
+    subjects = sorted(
+        catalog.get_all_subjects(),
+        key=lambda item: item.name,
+    )
+    classrooms = sorted(
+        catalog.get_all_classrooms(),
+        key=lambda item: item.name,
+    )
+
+    filters = {
+        "teacher_id": teacher_id,
+        "group_id": group_id,
+        "classroom_id": classroom_id,
+        "day_of_week": day_of_week,
+    }
+
     return templates.TemplateResponse(
         request=request,
         name="schedule.html",
         context={
             "lessons": lessons,
+            "teachers": teachers,
+            "groups": groups,
+            "subjects": subjects,
+            "classrooms": classrooms,
+            "weekdays": list(Weekday),
+            "filters": filters,
+            "has_filters": any(value is not None for value in filters.values()),
+            "can_create": all((teachers, groups, subjects, classrooms)),
         },
     )
 
