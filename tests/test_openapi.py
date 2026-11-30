@@ -116,7 +116,7 @@ class OpenAPITests(ApiTestBase):
 
         self.assertEqual(
             validation_schema["$ref"],
-            "#/components/schemas/ValidationErrorResponse",
+            "#/components/schemas/ErrorResponse",
         )
 
     def test_invalid_identifier_boundaries(self) -> None:

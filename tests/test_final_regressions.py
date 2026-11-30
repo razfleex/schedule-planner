@@ -107,7 +107,7 @@ class FinalRegressionTests(ApiTestBase):
                 self.assertEqual(response.status_code, 422)
                 self.assertIn(
                     "без часового пояса",
-                    response.json()["detail"][0]["msg"],
+                    response.json()["detail"],
                 )
 
                 response = self.client.put(
