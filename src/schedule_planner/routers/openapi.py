@@ -1,0 +1,40 @@
+from typing import Any
+
+from schedule_planner.dtos.errors import (
+    ErrorResponse,
+    ValidationErrorResponse,
+)
+
+
+def api_responses(
+    success_code: int,
+    *error_codes: int,
+) -> dict[int, dict[str, Any]]:
+    """Формирует описания возможных ответов REST API."""
+
+    success_descriptions = {
+        200: "Запрос успешно выполнен.",
+        201: "Сущность успешно создана.",
+        204: "Сущность успешно удалена.",
+    }
+
+    error_descriptions = {
+        400: "Некорректный запрос.",
+        404: "Запрашиваемая сущность не найдена.",
+        409: "Конфликт данных или нарушение бизнес-правил.",
+        422: "Ошибка валидации входящих данных.",
+    }
+
+    responses = {
+        success_code: {
+            "description": success_descriptions[success_code],
+        },
+    }
+
+    for code in error_codes:
+        responses[code] = {
+            "description": error_descriptions[code],
+            "model": (ValidationErrorResponse if code == 422 else ErrorResponse),
+        }
+
+    return responses

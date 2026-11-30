@@ -7,17 +7,35 @@ from schedule_planner.dependencies import (
     ScheduleServiceDep,
     UnitOfWorkDep,
 )
-from schedule_planner.dtos.requests import LessonRequest
+from schedule_planner.dtos.requests import MAX_IDENTIFIER, LessonRequest
 from schedule_planner.dtos.responses import LessonResponse
 from schedule_planner.models import Lesson, Weekday
+from schedule_planner.routers.openapi import api_responses
 
 router = APIRouter(
     prefix="/lessons",
     tags=["Lessons"],
 )
 
-LessonId = Annotated[int, Path(gt=0)]
-FilterId = Annotated[int | None, Query(gt=0)]
+LessonId = Annotated[
+    int,
+    Path(
+        ge=1,
+        le=MAX_IDENTIFIER,
+        description="Идентификатор учебного занятия.",
+        examples=[1],
+    ),
+]
+
+FilterId = Annotated[
+    int | None,
+    Query(
+        ge=1,
+        le=MAX_IDENTIFIER,
+        description="Идентификатор для фильтрации расписания.",
+        examples=[1],
+    ),
+]
 
 
 def build_lesson(
@@ -66,13 +84,28 @@ def build_lesson(
     )
 
 
-@router.get("", response_model=list[LessonResponse])
+@router.get(
+    "",
+    response_model=list[LessonResponse],
+    summary="Получить расписание",
+    description=(
+        "Возвращает занятия с возможностью одновременной фильтрации "
+        "по преподавателю, группе, аудитории и дню недели."
+    ),
+    responses=api_responses(200, 422),
+)
 def get_lessons(
     service: ScheduleServiceDep,
     teacher_id: FilterId = None,
     group_id: FilterId = None,
     classroom_id: FilterId = None,
-    day_of_week: Weekday | None = None,
+    day_of_week: Annotated[
+        Weekday | None,
+        Query(
+            description="День учебной недели для фильтрации.",
+            examples=["Понедельник"],
+        ),
+    ] = None,
 ) -> list[LessonResponse]:
     """Возвращает занятия с учётом заданных фильтров."""
     lessons = service.filter_lessons(
@@ -85,7 +118,13 @@ def get_lessons(
     return [LessonResponse.model_validate(lesson) for lesson in lessons]
 
 
-@router.get("/{lesson_id}", response_model=LessonResponse)
+@router.get(
+    "/{lesson_id}",
+    response_model=LessonResponse,
+    summary="Получить занятие",
+    description="Возвращает занятие по его идентификатору.",
+    responses=api_responses(200, 404, 422),
+)
 def get_lesson(
     lesson_id: LessonId,
     service: ScheduleServiceDep,
@@ -106,6 +145,11 @@ def get_lesson(
     "",
     response_model=LessonResponse,
     status_code=status.HTTP_201_CREATED,
+    summary="Создать занятие",
+    description=(
+        "Создаёт занятие после проверки справочников и отсутствия временных конфликтов."
+    ),
+    responses=api_responses(201, 404, 409, 422),
 )
 def create_lesson(
     request: LessonRequest,
@@ -128,7 +172,16 @@ def create_lesson(
     return response
 
 
-@router.put("/{lesson_id}", response_model=LessonResponse)
+@router.put(
+    "/{lesson_id}",
+    response_model=LessonResponse,
+    summary="Изменить занятие",
+    description=(
+        "Обновляет существующее занятие с проверкой "
+        "корректности данных и временных конфликтов."
+    ),
+    responses=api_responses(200, 400, 404, 409, 422),
+)
 def update_lesson(
     lesson_id: LessonId,
     request: LessonRequest,
@@ -165,7 +218,11 @@ def update_lesson(
 
 @router.delete(
     "/{lesson_id}",
+    response_model=None,
     status_code=status.HTTP_204_NO_CONTENT,
+    summary="Удалить занятие",
+    description="Удаляет существующее учебное занятие.",
+    responses=api_responses(204, 404, 409, 422),
 )
 def delete_lesson(
     lesson_id: LessonId,

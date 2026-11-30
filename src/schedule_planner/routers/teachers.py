@@ -3,19 +3,34 @@ from typing import Annotated
 from fastapi import APIRouter, HTTPException, Path, Response, status
 
 from schedule_planner.dependencies import CatalogServiceDep, UnitOfWorkDep
-from schedule_planner.dtos.requests import TeacherRequest
+from schedule_planner.dtos.requests import MAX_IDENTIFIER, TeacherRequest
 from schedule_planner.dtos.responses import TeacherResponse
 from schedule_planner.models import Teacher
+from schedule_planner.routers.openapi import api_responses
 
 router = APIRouter(
     prefix="/teachers",
     tags=["Teachers"],
 )
 
-TeacherId = Annotated[int, Path(gt=0)]
+TeacherId = Annotated[
+    int,
+    Path(
+        ge=1,
+        le=MAX_IDENTIFIER,
+        description="Идентификатор преподавателя.",
+        examples=[1],
+    ),
+]
 
 
-@router.get("", response_model=list[TeacherResponse])
+@router.get(
+    "",
+    response_model=list[TeacherResponse],
+    summary="Получить список преподавателей",
+    description="Возвращает всех зарегистрированных преподавателей.",
+    responses=api_responses(200),
+)
 def get_teachers(
     service: CatalogServiceDep,
 ) -> list[TeacherResponse]:
@@ -26,7 +41,13 @@ def get_teachers(
     ]
 
 
-@router.get("/{teacher_id}", response_model=TeacherResponse)
+@router.get(
+    "/{teacher_id}",
+    response_model=TeacherResponse,
+    summary="Получить преподавателя",
+    description="Возвращает преподавателя по его идентификатору.",
+    responses=api_responses(200, 404, 422),
+)
 def get_teacher(
     teacher_id: TeacherId,
     service: CatalogServiceDep,
@@ -47,6 +68,9 @@ def get_teacher(
     "",
     response_model=TeacherResponse,
     status_code=status.HTTP_201_CREATED,
+    summary="Добавить преподавателя",
+    description="Создаёт преподавателя с уникальным идентификатором.",
+    responses=api_responses(201, 409, 422),
 )
 def create_teacher(
     request: TeacherRequest,
@@ -67,7 +91,13 @@ def create_teacher(
     return response
 
 
-@router.put("/{teacher_id}", response_model=TeacherResponse)
+@router.put(
+    "/{teacher_id}",
+    response_model=TeacherResponse,
+    summary="Изменить преподавателя",
+    description="Обновляет данные существующего преподавателя.",
+    responses=api_responses(200, 400, 404, 409, 422),
+)
 def update_teacher(
     teacher_id: TeacherId,
     request: TeacherRequest,
@@ -102,7 +132,11 @@ def update_teacher(
 
 @router.delete(
     "/{teacher_id}",
+    response_model=None,
     status_code=status.HTTP_204_NO_CONTENT,
+    summary="Удалить преподавателя",
+    description=("Удаляет преподавателя, если он не используется в расписании."),
+    responses=api_responses(204, 404, 409, 422),
 )
 def delete_teacher(
     teacher_id: TeacherId,

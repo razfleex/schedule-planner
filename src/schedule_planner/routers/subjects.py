@@ -3,19 +3,34 @@ from typing import Annotated
 from fastapi import APIRouter, HTTPException, Path, Response, status
 
 from schedule_planner.dependencies import CatalogServiceDep, UnitOfWorkDep
-from schedule_planner.dtos.requests import SubjectRequest
+from schedule_planner.dtos.requests import MAX_IDENTIFIER, SubjectRequest
 from schedule_planner.dtos.responses import SubjectResponse
 from schedule_planner.models import Subject
+from schedule_planner.routers.openapi import api_responses
 
 router = APIRouter(
     prefix="/subjects",
     tags=["Subjects"],
 )
 
-SubjectId = Annotated[int, Path(gt=0)]
+SubjectId = Annotated[
+    int,
+    Path(
+        ge=1,
+        le=MAX_IDENTIFIER,
+        description="Идентификатор учебной дисциплины.",
+        examples=[1],
+    ),
+]
 
 
-@router.get("", response_model=list[SubjectResponse])
+@router.get(
+    "",
+    response_model=list[SubjectResponse],
+    summary="Получить список учебных дисциплин",
+    description="Возвращает все зарегистрированные учебные дисциплины.",
+    responses=api_responses(200),
+)
 def get_subjects(
     service: CatalogServiceDep,
 ) -> list[SubjectResponse]:
@@ -26,7 +41,13 @@ def get_subjects(
     ]
 
 
-@router.get("/{subject_id}", response_model=SubjectResponse)
+@router.get(
+    "/{subject_id}",
+    response_model=SubjectResponse,
+    summary="Получить учебную дисциплину",
+    description="Возвращает учебную дисциплину по её идентификатору.",
+    responses=api_responses(200, 404, 422),
+)
 def get_subject(
     subject_id: SubjectId,
     service: CatalogServiceDep,
@@ -47,6 +68,9 @@ def get_subject(
     "",
     response_model=SubjectResponse,
     status_code=status.HTTP_201_CREATED,
+    summary="Добавить учебную дисциплину",
+    description="Создаёт учебную дисциплину с уникальным идентификатором.",
+    responses=api_responses(201, 409, 422),
 )
 def create_subject(
     request: SubjectRequest,
@@ -67,7 +91,13 @@ def create_subject(
     return response
 
 
-@router.put("/{subject_id}", response_model=SubjectResponse)
+@router.put(
+    "/{subject_id}",
+    response_model=SubjectResponse,
+    summary="Изменить учебную дисциплину",
+    description="Обновляет данные существующей учебной дисциплины.",
+    responses=api_responses(200, 400, 404, 409, 422),
+)
 def update_subject(
     subject_id: SubjectId,
     request: SubjectRequest,
@@ -102,7 +132,11 @@ def update_subject(
 
 @router.delete(
     "/{subject_id}",
+    response_model=None,
     status_code=status.HTTP_204_NO_CONTENT,
+    summary="Удалить учебную дисциплину",
+    description=("Удаляет учебную дисциплину, если она не используется в расписании."),
+    responses=api_responses(204, 404, 409, 422),
 )
 def delete_subject(
     subject_id: SubjectId,
