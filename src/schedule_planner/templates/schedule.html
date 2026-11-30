@@ -1,0 +1,58 @@
+
+{% extends "base.html" %}
+
+{% block title %}Расписание — Schedule Planner{% endblock %}
+
+{% block content %}
+<section class="page-heading">
+    <h1>Учебное расписание</h1>
+    <p>Просмотр запланированных учебных занятий.</p>
+</section>
+
+<section class="panel">
+    <div class="panel-heading">
+        <h2>Список занятий</h2>
+        <span class="muted">Всего занятий: {{ lessons | length }}</span>
+    </div>
+
+    {% if lessons %}
+        <div class="table-wrapper">
+            <table>
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>День недели</th>
+                        <th>Время</th>
+                        <th>Дисциплина</th>
+                        <th>Преподаватель</th>
+                        <th>Группа</th>
+                        <th>Аудитория</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for lesson in lessons %}
+                        <tr>
+                            <td>{{ lesson.id }}</td>
+                            <td>{{ lesson.day_of_week.value }}</td>
+                            <td>
+                                {{ lesson.start_time.strftime('%H:%M') }}
+                                –
+                                {{ lesson.end_time.strftime('%H:%M') }}
+                            </td>
+                            <td>{{ lesson.subject.name }}</td>
+                            <td>{{ lesson.teacher.full_name }}</td>
+                            <td>{{ lesson.group.name }}</td>
+                            <td>{{ lesson.classroom.name }}</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% else %}
+        <div class="empty-state">
+            <h3>Расписание пока пустое</h3>
+            <p>Добавленные учебные занятия будут отображаться здесь.</p>
+        </div>
+    {% endif %}
+</section>
+{% endblock %}
