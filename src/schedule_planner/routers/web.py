@@ -6,6 +6,7 @@ from fastapi.responses import HTMLResponse
 from fastapi.templating import Jinja2Templates
 
 from schedule_planner.dependencies import CatalogServiceDep, ScheduleServiceDep
+from schedule_planner.dtos.requests import MAX_IDENTIFIER
 from schedule_planner.models import Weekday
 
 router = APIRouter(
@@ -16,7 +17,10 @@ templates = Jinja2Templates(
     directory=Path(__file__).resolve().parents[1] / "templates",
 )
 
-FilterId = Annotated[int | None, Query(gt=0)]
+FilterId = Annotated[
+    int | None,
+    Query(ge=1, le=MAX_IDENTIFIER),
+]
 
 
 @router.get("/", response_class=HTMLResponse)
